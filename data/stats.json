@@ -1,0 +1,25 @@
+{
+  "source": "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.mr/train-00000-of-00001.parquet",
+  "articles_in_snapshot": 94133,
+  "dropped": {
+    "short": 20202,
+    "not_marathi": 2534,
+    "duplicate": 1465
+  },
+  "val": {
+    "articles": 699,
+    "chars": 924047,
+    "bytes_utf8": 2356842
+  },
+  "test": {
+    "articles": 699,
+    "chars": 895424,
+    "bytes_utf8": 2282920
+  },
+  "train": {
+    "articles": 68534,
+    "chars": 88053041,
+    "bytes_utf8": 224447440
+  },
+  "total_mb": 229.1
+}
