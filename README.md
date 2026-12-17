@@ -1,5 +1,7 @@
 # TinyGPT-Marathi
 
+[![ci](https://github.com/FlameBLIZZard/tinygpt-marathi/actions/workflows/ci.yml/badge.svg)](https://github.com/FlameBLIZZard/tinygpt-marathi/actions/workflows/ci.yml) ![Python 3.12](https://img.shields.io/badge/python-3.12-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 A GPT and a byte-level BPE tokenizer written from scratch in PyTorch, trained on Marathi Wikipedia on one consumer AMD GPU.
 
 No `transformers`, no `tokenizers`: the model ([`src/tinygpt/model.py`](src/tinygpt/model.py)) and the tokenizer ([`src/tinygpt/bpe.py`](src/tinygpt/bpe.py)) are each about 200 lines.
