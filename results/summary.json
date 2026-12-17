@@ -1,0 +1,29 @@
+{
+  "params": 10643968,
+  "config": {
+    "vocab_size": 16384,
+    "block_size": 512,
+    "n_layer": 8,
+    "n_head": 8,
+    "n_embd": 256,
+    "dropout": 0.1
+  },
+  "best_step": 5500,
+  "steps": 6000,
+  "tokens_seen": 196608000,
+  "train_tokens": 21871614,
+  "val_loss_full": 3.2133,
+  "val_perplexity": 24.86,
+  "val_tokens": 229376,
+  "test_loss_full": 3.2354,
+  "test_perplexity": 25.42,
+  "test_tokens": 222720,
+  "train_minutes": 13.1,
+  "device": "AMD Radeon RX 7900 XTX",
+  "torch": "2.9.1+rocm7.2.1",
+  "corpus_mb": 229.1,
+  "corpus_articles": 69932,
+  "val_bits_per_byte": 0.4512,
+  "val_bits_per_char": 1.1507,
+  "fewer_tokens_than_gpt2_pct": 83.6
+}

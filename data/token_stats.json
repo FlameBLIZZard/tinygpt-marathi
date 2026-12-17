@@ -1,0 +1,16 @@
+{
+  "vocab_size": 16384,
+  "train_seconds": 93,
+  "train": {
+    "tokens": 21871614,
+    "bytes_per_token": 10.256
+  },
+  "val": {
+    "tokens": 229497,
+    "bytes_per_token": 10.264
+  },
+  "test": {
+    "tokens": 223181,
+    "bytes_per_token": 10.223
+  }
+}
