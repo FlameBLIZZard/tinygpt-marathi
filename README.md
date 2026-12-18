@@ -4,6 +4,8 @@
 
 A GPT and a byte-level BPE tokenizer written from scratch in PyTorch, trained on Marathi Wikipedia on one consumer AMD GPU.
 
+**Try it in your browser:** https://portfolio.aditya-dev.com/tinygpt-marathi/ (the trained weights run in plain JavaScript, [`docs/tinygpt.js`](docs/tinygpt.js), checked against PyTorch by [`scripts/check_web.mjs`](scripts/check_web.mjs)). **Blog post:** [Why Marathi costs 6x more on GPT-2](https://portfolio.aditya-dev.com/tinygpt-marathi/blog.html).
+
 No `transformers`, no `tokenizers`: the model ([`src/tinygpt/model.py`](src/tinygpt/model.py)) and the tokenizer ([`src/tinygpt/bpe.py`](src/tinygpt/bpe.py)) are each about 200 lines.
 
 ![Training and validation loss](results/loss_curve.png)

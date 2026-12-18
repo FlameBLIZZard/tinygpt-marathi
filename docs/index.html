@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyGPT-Marathi: a 10M-parameter GPT that runs in your browser</title>
+<meta name="description" content="A GPT and BPE tokenizer written from scratch and trained on Marathi Wikipedia. Try it in your browser, no server.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a class="brand" href="./">TinyGPT-Marathi</a><a class="on" href="./">Try the model</a><a href="blog.html">Blog</a>
+<a href="https://github.com/FlameBLIZZard/tinygpt-marathi">Code</a></nav>
+
+<h1>A tiny Marathi GPT, running in your browser</h1>
+<p class="sub">A GPT and a byte-level BPE tokenizer written from scratch in PyTorch, trained on Marathi Wikipedia in 13 minutes on one AMD GPU.
+Here the same weights run in plain JavaScript on your device, with no server.</p>
+
+<div class="stats">
+  <div class="stat"><b>10.6M</b><span>parameters</span></div>
+  <div class="stat"><b>3.21</b><span>validation loss (perplexity 24.9)</span></div>
+  <div class="stat"><b>84% fewer</b><span>tokens than GPT-2 for the same Marathi text</span></div>
+  <div class="stat"><b>13.1 min</b><span>training on an RX 7900 XTX</span></div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Write with it</h2>
+  <input type="text" id="prompt" value="पुणे हे" aria-label="Prompt">
+  <div class="row">
+    <button id="go" disabled>Generate</button>
+    <button class="ghost" id="stop" hidden>Stop</button>
+    <label>temperature <input type="range" id="temp" min="0.1" max="1.5" step="0.1" value="0.8"> <span id="tv">0.8</span></label>
+    <label>tokens <input type="number" id="len" min="10" max="400" value="120" style="width:4.5rem"></label>
+  </div>
+  <div class="row">
+    <button class="ghost ex">पुणे हे</button><button class="ghost ex">मराठी भाषा</button><button class="ghost ex">भारताचे पंतप्रधान</button><button class="ghost ex">क्रिकेट हा खेळ</button>
+  </div>
+  <div class="status" id="status">Loading the model (21 MB)...</div>
+  <div class="out" id="out"></div>
+</div>
+
+<p>Expect fluent Marathi with made-up facts. About 29% of the training articles are bot-written village stubs
+("X is a village in Y taluka..."), and a 10M-parameter model copies the most common pattern it saw, so Pune often turns into a village in some other district.
+That is a fact about the data, and it is why deduplicating templates would be the next step.</p>
+
+<div class="card">
+  <h2 style="margin-top:0">See the tokens</h2>
+  <p class="sub">Type Marathi or English. Each coloured piece is one token of this model's 16,384-token vocabulary.
+  GPT-2 needs about 6 times as many tokens for Marathi; the <a href="blog.html">blog post</a> explains why.</p>
+  <textarea id="tokin" rows="3">महाराष्ट्र हे भारतातील एक राज्य आहे. Pune is a city in Maharashtra.</textarea>
+  <div class="status" id="tokstat"></div>
+  <div class="toks" id="toks"></div>
+</div>
+
+<h2>Training</h2>
+<img src="loss_curve.png" alt="Training and validation loss falling from about 9.7 to 3.2 over 6,000 steps">
+
+<footer>Built by Aditya Bhoite. The JavaScript forward pass is checked against PyTorch
+(<a href="https://github.com/FlameBLIZZard/tinygpt-marathi/blob/main/scripts/check_web.mjs">check_web.mjs</a>): same tokens, logits within 0.0001.
+Weights are stored as float16.</footer>
+
+<script type="module">
+import { GPT, Tokenizer, sample } from "./tinygpt.js";
+const $ = (id) => document.getElementById(id);
+let tok, model, stop = false;
+
+const COLORS = ["#fde2cf", "#d9ecff", "#dcf5dd", "#f6dcf3", "#fff3bf", "#e3e0ff"];
+function showTokens() {
+  if (!tok) return;
+  const text = $("tokin").value, ids = tok.encode(text);
+  const words = (text.match(/\S+/g) || []).length;
+  $("tokstat").textContent = `${ids.length} tokens for ${words} words (${(ids.length / Math.max(words, 1)).toFixed(2)} per word)`;
+  $("toks").innerHTML = "";
+  ids.forEach((id, i) => {
+    const s = document.createElement("span");
+    s.textContent = tok.decode([id]).replace(/ /g, " ") || "·";
+    s.title = `token ${id}`; s.style.background = COLORS[i % COLORS.length];
+    $("toks").append(s);
+  });
+}
+
+async function generate() {
+  const prompt = $("prompt").value;
+  const ids = tok.encode(prompt);
+  if (!ids.length) return;
+  $("go").disabled = true; $("stop").hidden = false; stop = false;
+  const temp = +$("temp").value, n = Math.min(+$("len").value, 512 - ids.length);
+  model.reset();
+  let logits;
+  for (const id of ids) logits = model.step(id);
+  const out = [];
+  const t0 = performance.now();
+  for (let i = 0; i < n && !stop; i++) {
+    const next = sample(logits, temp, 50);
+    if (next === tok.eot) break;
+    out.push(next);
+    $("out").innerHTML = `<span class="p"></span>`;
+    $("out").firstChild.textContent = prompt;
+    $("out").append(tok.decode(out));
+    $("status").textContent = `${out.length} tokens, ${(out.length / ((performance.now() - t0) / 1000)).toFixed(0)} tokens/s on your device`;
+    if (i % 4 === 3) await new Promise((r) => setTimeout(r));
+    logits = model.step(next);
+  }
+  $("go").disabled = false; $("stop").hidden = true;
+}
+
+$("go").onclick = generate;
+$("stop").onclick = () => { stop = true; };
+$("prompt").onkeydown = (e) => { if (e.key === "Enter" && !$("go").disabled) generate(); };
+$("temp").oninput = () => { $("tv").textContent = $("temp").value; };
+$("tokin").oninput = showTokens;
+document.querySelectorAll(".ex").forEach((b) => (b.onclick = () => { $("prompt").value = b.textContent; if (!$("go").disabled) generate(); }));
+
+(async () => {
+  const [manifest, buf, tj] = await Promise.all([
+    fetch("model/manifest.json").then((r) => r.json()),
+    fetch("model/weights.bin").then((r) => r.arrayBuffer()),
+    fetch("model/tokenizer.json").then((r) => r.json()),
+  ]);
+  tok = new Tokenizer(tj); model = new GPT(manifest, buf);
+  showTokens();
+  $("status").textContent = "Ready."; $("go").disabled = false;
+})().catch((e) => { $("status").textContent = "Could not load the model: " + e.message; });
+</script>
+</body>
+</html>

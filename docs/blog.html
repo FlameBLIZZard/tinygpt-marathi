@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Marathi costs 6x more on GPT-2: tokenization and Indian languages</title><meta name="description" content="Marathi needs 6x the tokens on GPT-2's tokenizer. Why, and what a 16k Marathi BPE tokenizer changes."><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav><a class="brand" href="./">TinyGPT-Marathi</a><a href="./">Try the model</a><a class="on" href="blog.html">Blog</a>
+<a href="https://github.com/FlameBLIZZard/tinygpt-marathi">Code</a></nav>
+<article>
+<h1>Why Marathi costs 6x more on GPT-2: tokenization and Indian languages</h1>
+<p><em>All numbers come from <a href="https://github.com/FlameBLIZZard/tinygpt-marathi/blob/main/scripts/bench_tokens.py"><code>scripts/bench_tokens.py</code></a> in this repo.</em></p>
+<p>An LLM never sees letters. It sees <strong>tokens</strong>: chunks of text from a fixed vocabulary.
+You pay per token, the context window is measured in tokens, and a model "thinks" one token at a time.
+So if a language needs more tokens to say the same thing, everything costs more for its speakers:
+more money per API call, less text in the context window, and slower generation.</p>
+<h2>The experiment</h2>
+<p>I took 699 Marathi Wikipedia articles that my tokenizer never saw during training
+(895,424 characters, 121,323 words) and counted tokens under four tokenizers.</p>
+<table>
+<thead>
+<tr>
+<th>Tokenizer</th>
+<th>Vocabulary</th>
+<th>Tokens</th>
+<th>Tokens per word</th>
+<th>Characters per token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPT-2</td>
+<td>50,257</td>
+<td>1,364,368</td>
+<td>11.25</td>
+<td>0.66</td>
+</tr>
+<tr>
+<td>cl100k (GPT-4)</td>
+<td>100,277</td>
+<td>889,582</td>
+<td>7.33</td>
+<td>1.01</td>
+</tr>
+<tr>
+<td>o200k (GPT-4o)</td>
+<td>200,019</td>
+<td>348,017</td>
+<td>2.87</td>
+<td>2.57</td>
+</tr>
+<tr>
+<td><strong>Mine (Marathi BPE)</strong></td>
+<td><strong>16,384</strong></td>
+<td><strong>223,878</strong></td>
+<td><strong>1.85</strong></td>
+<td><strong>4.00</strong></td>
+</tr>
+</tbody>
+</table>
+<p>GPT-2 needs <strong>6.1x as many tokens</strong> as a small Marathi tokenizer for the same text.
+Put the other way, the Marathi tokenizer uses <strong>83.6% fewer tokens</strong>, with a vocabulary a third the size.</p>
+<h2>Why it happens</h2>
+<p><strong>1. Bytes, not letters.</strong> Byte-level BPE starts from UTF-8 bytes.
+English letters take 1 byte each, but every Devanagari character takes 3 bytes.
+"मराठी" is 5 characters and 15 bytes before any merging happens.</p>
+<p><strong>2. Merges follow the training data.</strong> BPE learns its merges from whatever text it was trained on.
+GPT-2's training data was overwhelmingly English, so almost none of its 50,000 merges are Devanagari.
+Most Marathi text falls back to raw bytes: 0.66 characters per token means a token is <em>less than one letter</em>.</p>
+<p><strong>3. The split rule cuts words apart.</strong> Before merging, GPT-2 splits text with a regex that matches
+words as runs of <em>letters</em> (<code>\p{L}</code>). Devanagari vowel signs such as "ा" and "ी" are not letters in Unicode;
+they are <em>marks</em> (<code>\p{M}</code>). So GPT-2 slices "मराठी" into pieces around its vowel signs before BPE ever runs.
+My tokenizer matches <code>[\p{L}\p{M}]+</code>, which keeps each Marathi word whole.</p>
+<h2>What it means in practice</h2>
+<ul>
+<li><strong>Cost:</strong> at the same price per token, a Marathi user pays roughly 6x what the same text would cost with a Marathi-aware tokenizer on a GPT-2-style model, and about 1.6x with GPT-4o's tokenizer.</li>
+<li><strong>Context:</strong> a 1,024-token window holds about 90 Marathi words under GPT-2, but about 550 under my tokenizer.</li>
+<li><strong>Newer models are better, not solved:</strong> o200k is a big improvement over cl100k, yet still needs 55% more tokens than a 16k-vocabulary tokenizer trained on Marathi.</li>
+</ul>
+<h2>How I built the tokenizer</h2>
+<p>Byte-level BPE written from scratch in Python (no <code>tokenizers</code> library):
+count pre-token frequencies over 224 MB of Marathi Wikipedia, then repeatedly merge the most frequent
+adjacent pair, updating only the words that contain it. 16,127 merges took 93 seconds on a desktop CPU.
+Code: <a href="https://github.com/FlameBLIZZard/tinygpt-marathi/blob/main/src/tinygpt/bpe.py"><code>src/tinygpt/bpe.py</code></a>.</p>
+</article>
+<footer>Written by Aditya Bhoite. Every number here comes from the scripts in
+<a href="https://github.com/FlameBLIZZard/tinygpt-marathi">the repository</a>.</footer>
+</body></html>

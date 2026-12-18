@@ -1,6 +1,6 @@
 # Why Marathi costs 6x more on GPT-2: tokenization and Indian languages
 
-*Draft. All numbers come from `scripts/bench_tokens.py` in this repo.*
+*All numbers come from `scripts/bench_tokens.py` in this repo.*
 
 An LLM never sees letters. It sees **tokens**: chunks of text from a fixed vocabulary.
 You pay per token, the context window is measured in tokens, and a model "thinks" one token at a time.
